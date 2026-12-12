@@ -1,0 +1,10 @@
+# Cline / Cursor Ignore File (.clineignore / .cursorignore)
+node_modules/
+vendor/
+storage/logs/
+storage/framework/
+bootstrap/cache/
+.git/
+public/build/
+public/hot/
+.env
