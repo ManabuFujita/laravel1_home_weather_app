@@ -1,0 +1,75 @@
+# This config was automatically generated from your source code
+version: 2.1
+orbs:
+  node: circleci/node@5
+  php: circleci/php@1
+jobs:
+  build-node:
+    executor: node/default
+    steps:
+      - checkout
+      - run:
+          name: Install NPM packages
+          command: npm install
+      - run:
+          command: npm run build
+      - run:
+          name: Create the ~/artifacts directory if it doesn't exist
+          command: mkdir -p ~/artifacts
+      - run:
+          name: Copy artifacts
+          command: cp -R build dist public .output .next .docusaurus ~/artifacts 2>/dev/null || true
+      - store_artifacts:
+          path: ~/artifacts
+          destination: node-build
+
+  test-php:
+    docker:
+      - image: cimg/php:8.1-node
+    steps:
+      - checkout
+      - run:
+          name: Create required directories
+          command: mkdir -p storage/framework/sessions storage/framework/views storage/framework/cache storage/logs bootstrap/cache
+      - run:
+          name: Set directory permissions
+          command: chmod -R 777 storage bootstrap/cache
+      - run:
+          name: Composer Install
+          command: composer install -n --prefer-dist --no-scripts
+      - run:
+          name: Copy env
+          command: cp .env.example .env
+      - run:
+          name: Run Migrations
+          command: 'DB_CONNECTION=sqlite DB_DATABASE=":memory:" php artisan migrate'
+      - run:
+          name: Skip tests for now
+          command: echo "Tests skipped. Ready for future implementation."
+
+  deploy:
+    docker:
+      - image: laravelsail/php82-composer
+    steps:
+      - add_ssh_keys:
+          fingerprints:
+            - SHA256:0G6v5HCIsYpCHMHEbqM71GcsFvJ7Rmo1LAW2GlbBuBQ
+      - run:
+          name: run deploy shell
+          command: ssh -o StrictHostKeyChecking=no -p $SSH_PORT $SSH_USER@$SSH_HOST "cd ~/projects/laravel1_home_weather_app/; ./deploy.sh; "
+
+workflows:
+  build-and-test:
+    jobs:
+      - build-node:
+          requires:
+            - test-php
+      - test-php
+      - deploy:
+          requires:
+            - build-node
+          filters:
+            branches:
+              only: main
+
+

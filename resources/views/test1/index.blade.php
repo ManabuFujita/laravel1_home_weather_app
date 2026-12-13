@@ -55,42 +55,15 @@
     </head>
     
     <body class="bg-light">
-        <header>
-            <div class="collapse bg-dark" id="navbarHeader">
-                <div class="container">
-                <div class="row">
-                    <div class="col-sm-8 col-md-7 py-3">
-                    <h4 class="text-white">About</h4>
-                    <p class="text-muted">Add some information about the album below, the author, or any other background context. Make it a few sentences long so folks can pick up some informative tidbits. Then, link them off to some social networking sites or contact information.</p>
-                    </div>
-                    <div class="col-sm-4 offset-md-1 py-3">
-                    <h4 class="text-white">Contact</h4>
-                    <ul class="list-unstyled">
-                        <li><a href="#" class="text-white">Follow on Twitter</a></li>
-                        <li><a href="#" class="text-white">Like on Facebook</a></li>
-                        <li><a href="#" class="text-white">Email me</a></li>
-                    </ul>
-                    </div>
-                </div>
-                </div>
-            </div>
-            <div id="header" class="navbar navbar-dark bg-dark shadow-sm">
-                <div class="container d-flex justify-content-between">
-                <a href="#" class="navbar-brand d-flex align-items-center">
-                    <!-- <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-2">
-                        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-                        <circle cx="12" cy="13" r="4"></circle>
-                    </svg> -->
-                    <svg xmlns="http://www.w3.org/2000/svg" height="1em" viewBox="0 0 576 512"><!--! Font Awesome Free 6.4.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license (Commercial License) Copyright 2023 Fonticons, Inc. -->
+        <header class="navbar navbar-dark bg-dark py-1">
+            <div class="container d-flex justify-content-between">
+                <a href="#" class="navbar-brand d-flex align-items-center py-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" height="0.9em" viewBox="0 0 576 512">
                         <style>svg{fill:#eeeeee}</style>
                         <path d="M575.8 255.5c0 18-15 32.1-32 32.1h-32l.7 160.2c0 2.7-.2 5.4-.5 8.1V472c0 22.1-17.9 40-40 40H456c-1.1 0-2.2 0-3.3-.1c-1.4 .1-2.8 .1-4.2 .1H416 392c-22.1 0-40-17.9-40-40V448 384c0-17.7-14.3-32-32-32H256c-17.7 0-32 14.3-32 32v64 24c0 22.1-17.9 40-40 40H160 128.1c-1.5 0-3-.1-4.5-.2c-1.2 .1-2.4 .2-3.6 .2H104c-22.1 0-40-17.9-40-40V360c0-.9 0-1.9 .1-2.8V287.6H32c-18 0-32-14-32-32.1c0-9 3-17 10-24L266.4 8c7-7 15-8 22-8s15 2 21 7L564.8 231.5c8 7 12 15 11 24z"/>
                     </svg>
-                    <strong>Home</strong>
+                    <strong class="ms-2">Home</strong>
                 </a>
-                <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarHeader" aria-controls="navbarHeader" aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                </div>
             </div>
         </header>
 
@@ -112,7 +85,7 @@
 
 
 
-            <div class="album py-5 bg-light">
+            <div class="album py-3 bg-light">
             <div class="container">
 
                 <!-- 室温 -->
@@ -128,14 +101,14 @@
                                     <style>svg{fill:orange}</style><path d="M160 64c-26.5 0-48 21.5-48 48V276.5c0 17.3-7.1 31.9-15.3 42.5C86.2 332.6 80 349.5 80 368c0 44.2 35.8 80 80 80s80-35.8 80-80c0-18.5-6.2-35.4-16.7-48.9c-8.2-10.6-15.3-25.2-15.3-42.5V112c0-26.5-21.5-48-48-48zM48 112C48 50.2 98.1 0 160 0s112 50.1 112 112V276.5c0 .1 .1 .3 .2 .6c.2 .6 .8 1.6 1.7 2.8c18.9 24.4 30.1 55 30.1 88.1c0 79.5-64.5 144-144 144S16 447.5 16 368c0-33.2 11.2-63.8 30.1-88.1c.9-1.2 1.5-2.2 1.7-2.8c.1-.3 .2-.5 .2-.6V112zM208 368c0 26.5-21.5 48-48 48s-48-21.5-48-48c0-20.9 13.4-38.7 32-45.3V144c0-8.8 7.2-16 16-16s16 7.2 16 16V322.7c18.6 6.6 32 24.4 32 45.3z"/></svg>
                                     {{ $item['name'] }}
                                 </p>
-                                <div class="row my-4">
+                                <div class="row my-2">
                                     <div class="col-md-6 text-center">
-                                        <div class="temperature border m-2 py-3 border-2 border-secondary-emphasis rounded-3" style="background-color:#{{ $item['temperature_color'] }}">
+                                        <div class="temperature border m-1 py-3 border-2 border-secondary-emphasis rounded-3" style="background-color:#{{ $item['temperature_color'] }}">
                                             {{ $item['temperature'] }} ℃
                                         </div>
                                     </div>
                                     <div class="col-md-6 text-center">
-                                        <div class="humidity border m-2 py-3 border-2 border-secondary-emphasis rounded-3" style="background-color:#{{ $item['humidity_color'] }} !important">
+                                        <div class="humidity border m-1 py-3 border-2 border-secondary-emphasis rounded-3" style="background-color:#{{ $item['humidity_color'] }} !important">
                                             {{ $item['humidity'] }} %
                                         </div>
                                     </div>
@@ -160,13 +133,13 @@
 
                 <div id="3hweather" class="3hweather temp row">
                 <div class="col-md-12">
-                <div class="card mb-4 shadow-sm">
+                <div class="card mb-3 shadow-sm">
 
                 <span class="title">3h weather</span>
                     <!-- <div class='box'>
                     </div> -->
 
-                <div class="box row card-body">
+                <div class="box row card-body py-2">
                     @foreach ($weather_forecast as $i => $weather)
                         @if ($i <= 5)
 
@@ -255,7 +228,7 @@
 
                 <div class="row">
                 <div class="col-md-12">
-                <div class="card mb-4 shadow-sm">
+                <div class="card mb-3 shadow-sm">
 
                 <!-- <div class="row card-body text-left pb-0" style="text-align:left"> -->
 
@@ -268,7 +241,7 @@
                     <!-- </p> -->
                 <!-- </div> -->
 
-                <div class="row card-body">
+                <div class="row card-body py-2">
                     @if (empty($weather_rain))
                         <div class="col-md-12 rounded">
                             <p class="card-text">
