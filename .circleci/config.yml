@@ -56,7 +56,7 @@ jobs:
             - SHA256:0G6v5HCIsYpCHMHEbqM71GcsFvJ7Rmo1LAW2GlbBuBQ
       - run:
           name: run deploy shell
-          command: ssh -o StrictHostKeyChecking=no -p $SSH_PORT $SSH_USER@$SSH_HOST "cd ~/projects/laravel1_home_weather_app/; ./deploy.sh; "
+          command: ssh -o StrictHostKeyChecking=no -p $SSH_PORT $SSH_USER@$SSH_HOST "cd $PROJECT_DIR && ./deploy.sh"
 
 workflows:
   build-and-test:
