@@ -34,10 +34,6 @@ class SwitchBotApi
                 $deviceId = self::SearchDeviceIdByName($deviceName);
                 $status = self::GetDeviceStatus($deviceId);
 
-                if (!isset($status['body']['temperature']) || !isset($status['body']['humidity'])) {
-                    throw new \Exception("SwitchBot APIの認証エラーまたはレスポンス形式が不正です。APIトークンを確認してください。");
-                }
-
                 $temperature = $status['body']['temperature'];
                 $humidity = $status['body']['humidity'];
 
@@ -49,9 +45,7 @@ class SwitchBotApi
                                 'humidity_color' => Color::GetHumidityColor($humidity));
             }
         } catch (\Exception $e) {
-            \Log::error('SwitchBot API Error: ' . $e->getMessage());
-            // エラー時は空配列を返すか、例外をスローして画面にエラーを表示
-            throw new \Exception("SwitchBotからのデータ取得に失敗しました。APIトークンやシークレットが正しいか確認してください。（詳細: " . $e->getMessage() . ")");
+            \Log::error($e->getMessage());
         }
 
         return $list;
@@ -75,14 +69,8 @@ class SwitchBotApi
     {
         $url = 'https://api.switch-bot.com/v1.1/devices/' . $deviceId . '/status';
         $contents = self::GetContentsFrom($url);
-        $data = json_decode($contents, true);
 
-        if (!isset($data['statusCode']) || $data['statusCode'] !== 100) {
-            $msg = $data['message'] ?? '不明なエラー';
-            throw new \Exception("SwitchBotデバイスステータス取得エラー (コード: " . ($data['statusCode'] ?? 'なし') . "): " . $msg);
-        }
-
-        return $data;
+        return json_decode($contents, true);
     }
       
     private function SearchDeviceIdByName($name) 
@@ -99,12 +87,18 @@ class SwitchBotApi
     {
         $context = stream_context_create(self::GetOptions());
         
+        $prev_use_errors = libxml_use_internal_errors(true);
         $result = @file_get_contents($url, false, $context);
-        
+
         if ($result === false) {
             $error = error_get_last();
-            \Log::error('SwitchBot HTTP Error: ' . ($error['message'] ?? 'unknown'));
-            throw new \Exception("SwitchBot APIサーバーへの接続に失敗しました（HTTPリクエストエラー）。詳細: " . ($error['message'] ?? ''));
+            $error_message = $error['message'] ?? 'unknown';
+            
+            $response_headers = $http_response_header ?? [];
+            $status_line = $response_headers[0] ?? 'No HTTP Response';
+            
+            \Log::error('SwitchBot HTTP Error: ' . $error_message . ' | Status: ' . $status_line);
+            throw new \Exception("SwitchBot APIへの接続に失敗しました。Status: " . $status_line . " / Error: " . $error_message);
         }
 
         return $result;
@@ -131,7 +125,7 @@ class SwitchBotApi
         // ランダムなNonce（UUID）
         $nonce = Str::uuid()->toString();
 
-        // 署名データの作成 (Token + t + nonce)
+        // 署名データのToken + t + nonce
         $data = $token . $t . $nonce;
         
         // HMAC-SHA256署名を生成してBase64エンコード
