@@ -113,8 +113,13 @@ class Test1Controller extends Controller
 
     private function getSwitchbotData() 
     {
-        $swbt = new SwitchBotApi;
-        $this->swbt_lists = $swbt->ShowSwitchBotMeter();        
+        try {
+            $swbt = new SwitchBotApi;
+            $this->swbt_lists = $swbt->ShowSwitchBotMeter();
+        } catch (\Exception $e) {
+            \Log::error("Test1Controller getSwitchbotData Error: " . $e->getMessage());
+            $this->swbt_lists = [];
+        }
     }
 
     private function getWeatherData() 

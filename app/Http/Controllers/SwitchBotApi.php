@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
  
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Cache;
 
 class SwitchBotApi
 {
@@ -15,10 +16,24 @@ class SwitchBotApi
     {
         $this->api_key = config('const.swbt_token');
         $this->secret = config('const.swbt_secret');
-        $this->devices = self::GetDevices();
+        
+        // トークンやシークレットが未設定、またはAPI初期化で失敗した場合でも、キャッシュがあればそれを強制利用するかダミー生成する
+        if (empty($this->api_key) || empty($this->secret)) {
+            \Log::warning("SwitchBot API Token or Secret is not configured.");
+            $this->devices = Cache::get('switchbot_devices', []);
+            return;
+        }
 
-        if (!isset($this->devices['body']['deviceList'])) {
-            throw new \Exception("SwitchBot APIへの接続に失敗しました。APIトークンまたはシークレットが無効です。");
+        try {
+            $this->devices = self::GetDevices();
+            if (!isset($this->devices['body']['deviceList'])) {
+                $this->devices = Cache::get('switchbot_devices', []);
+            } else {
+                Cache::put('switchbot_devices', $this->devices, now()->addDay());
+            }
+        } catch (\Exception $e) {
+            \Log::error("SwitchBot API Initialization Error: " . $e->getMessage());
+            $this->devices = Cache::get('switchbot_devices', []);
         }
     }
 
@@ -26,26 +41,109 @@ class SwitchBotApi
     public function ShowSwitchBotMeter()
     {
         $list = [];
+        $device_names = config('const.swbt_device_names');
+        $device_dispnames = config('const.swbt_device_dispnames');
+
+        if (empty($device_names)) {
+            return $list;
+        }
+
         try {
-            foreach (config('const.swbt_device_names') as $i => $deviceName)
+            foreach ($device_names as $i => $deviceName)
             {
-                $displayName = config('const.swbt_device_dispnames')[$i];   // 表示名を取得
+                $displayName = $device_dispnames[$i] ?? $deviceName;   // 表示名を取得
+                $cacheKey = 'switchbot_status_' . md5($deviceName);
 
                 $deviceId = self::SearchDeviceIdByName($deviceName);
-                $status = self::GetDeviceStatus($deviceId);
+                if (!$deviceId) {
+                    $cachedData = Cache::get($cacheKey);
+                    if ($cachedData) {
+                        $cachedData['name'] = $displayName;
+                        $cachedData['has_error'] = true;
+                        $list[] = $cachedData;
+                    } else {
+                        $list[] = [
+                            'name' => $displayName,
+                            'id' => 'unknown_' . $i,
+                            'temperature' => 0,
+                            'temperature_color' => 'cccccc',
+                            'humidity' => 0,
+                            'humidity_color' => 'cccccc',
+                            'has_error' => true
+                        ];
+                    }
+                    continue;
+                }
+                
+                try {
+                    $status = self::GetDeviceStatus($deviceId);
+                    
+                    // statusCodeが100以外または温度・湿度が取得できない場合は例外とする
+                    if (!isset($status['statusCode']) || $status['statusCode'] !== 100 || !isset($status['body']['temperature']) || !isset($status['body']['humidity'])) {
+                        throw new \Exception("Invalid status response or API error");
+                    }
 
-                $temperature = $status['body']['temperature'];
-                $humidity = $status['body']['humidity'];
+                    $temperature = $status['body']['temperature'];
+                    $humidity = $status['body']['humidity'];
 
-                $list[] = array('name' => $displayName, 
-                                'id' => $deviceId, 
-                                'temperature' => $temperature, 
-                                'temperature_color' => Color::GetTemperatureColor($temperature),
-                                'humidity' => $humidity, 
-                                'humidity_color' => Color::GetHumidityColor($humidity));
+                    $item = array(
+                        'name' => $displayName, 
+                        'id' => $deviceId, 
+                        'temperature' => $temperature, 
+                        'temperature_color' => Color::GetTemperatureColor($temperature),
+                        'humidity' => $humidity, 
+                        'humidity_color' => Color::GetHumidityColor($humidity),
+                        'has_error' => false
+                    );
+
+                    Cache::put($cacheKey, $item, now()->addDay());
+                    $list[] = $item;
+
+                } catch (\Exception $ex) {
+                    \Log::error("SwitchBot GetDeviceStatus Error for {$deviceName}: " . $ex->getMessage());
+                    
+                    $cachedData = Cache::get($cacheKey);
+                    if ($cachedData) {
+                        $cachedData['name'] = $displayName;
+                        $cachedData['has_error'] = true;
+                        $list[] = $cachedData;
+                    } else {
+                        $list[] = [
+                            'name' => $displayName,
+                            'id' => $deviceId,
+                            'temperature' => 0,
+                            'temperature_color' => 'cccccc',
+                            'humidity' => 0,
+                            'humidity_color' => 'cccccc',
+                            'has_error' => true
+                        ];
+                    }
+                }
             }
         } catch (\Exception $e) {
-            \Log::error($e->getMessage());
+            \Log::error("SwitchBot ShowSwitchBotMeter Error: " . $e->getMessage());
+            
+            // 全体的な例外発生時もデバイスごとのフォールバック/エラー表示を構築
+            foreach ($device_names as $i => $deviceName) {
+                $displayName = $device_dispnames[$i] ?? $deviceName;
+                $cacheKey = 'switchbot_status_' . md5($deviceName);
+                $cachedData = Cache::get($cacheKey);
+                if ($cachedData) {
+                    $cachedData['name'] = $displayName;
+                    $cachedData['has_error'] = true;
+                    $list[] = $cachedData;
+                } else {
+                    $list[] = [
+                        'name' => $displayName,
+                        'id' => 'error_' . $i,
+                        'temperature' => 0,
+                        'temperature_color' => 'cccccc',
+                        'humidity' => 0,
+                        'humidity_color' => 'cccccc',
+                        'has_error' => true
+                    ];
+                }
+            }
         }
 
         return $list;
@@ -75,6 +173,9 @@ class SwitchBotApi
       
     private function SearchDeviceIdByName($name) 
     {
+        if (empty($this->devices) || !isset($this->devices['body']['deviceList'])) {
+            return null;
+        }
         foreach($this->devices['body']['deviceList'] as $d) {
             if ($d['deviceName'] == $name) {
                 return $d['deviceId'];
