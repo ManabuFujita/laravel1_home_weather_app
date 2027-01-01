@@ -3,6 +3,8 @@ var chartVal = []; // グラフデータ（描画するデータ）
 var date = [];
 var temperature_for = [];
 var temperature_cur = [];
+var feels_like_for = []; // 追加
+var feels_like_cur = []; // 追加
 
 var rain_for = [];
 var rain_cur = [];
@@ -47,9 +49,27 @@ function drawChart1() {
                     yAxisID: "temp"
                 },
                 {
+                    label: '実際の体感温度',
+                    data: feels_like_cur,
+                    borderColor: "#FF99AA",
+                    borderDash: [5, 5],
+                    fill: false,
+                    backgroundColor: "#FF99AA",
+                    yAxisID: "temp"
+                },
+                {
                     label: '予想気温',
                     data: temperature_for,
                     borderColor: "#FFBBBB",
+                    backgroundColor: "#00000000",
+                    pointRadius: 0,
+                    yAxisID: "temp"
+                },
+                {
+                    label: '予想体感温度',
+                    data: feels_like_for,
+                    borderColor: "#FFDDDD",
+                    borderDash: [5, 5],
                     backgroundColor: "#00000000",
                     pointRadius: 0,
                     yAxisID: "temp"
@@ -313,6 +333,7 @@ function setData() {
         // グラフ値の設定
         if (element['mode'] == 'forecast') {
             temperature_for.push(element['temp']);
+            feels_like_for.push(element['feels_like']); // 追加
             rain_for.push( - element['rain']);
             pressure_for.push(element['pressure']);
 
@@ -338,6 +359,7 @@ function setData() {
         }
         if (element['mode'] == 'current') {
             temperature_cur.push(element['temp']);
+            feels_like_cur.push(element['feels_like']); // 追加
             rain_cur.push( - element['rain'] * 3); // 現在天気の降水量は1時間単位のため3倍する              
             pressure_cur.push(element['pressure']);  
 

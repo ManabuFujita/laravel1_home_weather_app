@@ -43,6 +43,7 @@ class SwitchBotApi
         $list = [];
         $device_names = config('const.swbt_device_names');
         $device_dispnames = config('const.swbt_device_dispnames');
+        $device_types = config('const.swbt_device_types');
 
         if (empty($device_names)) {
             return $list;
@@ -52,6 +53,7 @@ class SwitchBotApi
             foreach ($device_names as $i => $deviceName)
             {
                 $displayName = $device_dispnames[$i] ?? $deviceName;   // 表示名を取得
+                $type = $device_types[$i] ?? 0;
                 $cacheKey = 'switchbot_status_' . md5($deviceName);
 
                 $deviceId = self::SearchDeviceIdByName($deviceName);
@@ -59,11 +61,13 @@ class SwitchBotApi
                     $cachedData = Cache::get($cacheKey);
                     if ($cachedData) {
                         $cachedData['name'] = $displayName;
+                        $cachedData['type'] = $type;
                         $cachedData['has_error'] = true;
                         $list[] = $cachedData;
                     } else {
                         $list[] = [
                             'name' => $displayName,
+                            'type' => $type,
                             'id' => 'unknown_' . $i,
                             'temperature' => 0,
                             'temperature_color' => 'cccccc',
@@ -88,11 +92,13 @@ class SwitchBotApi
 
                     $item = array(
                         'name' => $displayName, 
+                        'type' => $type,
                         'id' => $deviceId, 
                         'temperature' => $temperature, 
                         'temperature_color' => Color::GetTemperatureColor($temperature),
                         'humidity' => $humidity, 
                         'humidity_color' => Color::GetHumidityColor($humidity),
+                        'feels_like' => self::CalculateFeelsLike($temperature, $humidity),
                         'has_error' => false
                     );
 
@@ -105,16 +111,19 @@ class SwitchBotApi
                     $cachedData = Cache::get($cacheKey);
                     if ($cachedData) {
                         $cachedData['name'] = $displayName;
+                        $cachedData['type'] = $type;
                         $cachedData['has_error'] = true;
                         $list[] = $cachedData;
                     } else {
                         $list[] = [
                             'name' => $displayName,
+                            'type' => $type,
                             'id' => $deviceId,
                             'temperature' => 0,
                             'temperature_color' => 'cccccc',
                             'humidity' => 0,
                             'humidity_color' => 'cccccc',
+                            'feels_like' => 0,
                             'has_error' => true
                         ];
                     }
@@ -240,5 +249,11 @@ class SwitchBotApi
             'nonce: ' . $nonce,
         ];
     }
+    private function CalculateFeelsLike($temp, $humidity)
+    {
+        // ミスナールの式: 体感温度 = T - 0.55 * (1 - 0.01 * H) * (T - 14.5)
+        return round($temp - 0.55 * (1 - 0.01 * $humidity) * ($temp - 14.5), 1);
+    }
+
 
 }

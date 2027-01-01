@@ -97,6 +97,27 @@
                             <!-- <img class="card-img-top" data-src="holder.js/100px225?theme=thumb&bg=55595c&fg=eceeef&text=Thumbnail" alt="Card image cap"> -->
                             <div id="{{ $item['id'] }}" class="card-body">
                                 <p class="card-text">
+                                    {{ $item['name'] }} ({{ $item['type'] == 1 ? '屋外' : '室内' }})
+                                     <span class="error-msg text-danger small ms-2" style="{{ empty($item['has_error']) ? 'display: none;' : '' }}">更新エラー</span>
+                                 </p>
+                                 <div class="row my-2">
+                                    <div class="col-md-6 text-center">
+                                        <div class="temperature border m-1 py-3 border-2 border-secondary-emphasis rounded-3" style="background-color:#{{ $item['temperature_color'] }}">
+                                            {{ $item['temperature'] }} ℃
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6 text-center">
+                                        <div class="humidity border m-1 py-3 border-2 border-secondary-emphasis rounded-3" style="background-color:#{{ $item['humidity_color'] }} !important">
+                                            {{ $item['humidity'] }} %
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-12 text-center">
+                                        <span class="small">(体感: {{ $item['feels_like'] }} ℃)</span>
+                                    </div>
+                                </div>
+
                                     <!-- 温度計マーク -->
                                     <svg xmlns="http://www.w3.org/2000/svg" height="1em" viewBox="0 0 320 512"><!--! Font Awesome Free 6.4.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license (Commercial License) Copyright 2023 Fonticons, Inc. -->
                                     <style>svg{fill:orange}</style><path d="M160 64c-26.5 0-48 21.5-48 48V276.5c0 17.3-7.1 31.9-15.3 42.5C86.2 332.6 80 349.5 80 368c0 44.2 35.8 80 80 80s80-35.8 80-80c0-18.5-6.2-35.4-16.7-48.9c-8.2-10.6-15.3-25.2-15.3-42.5V112c0-26.5-21.5-48-48-48zM48 112C48 50.2 98.1 0 160 0s112 50.1 112 112V276.5c0 .1 .1 .3 .2 .6c.2 .6 .8 1.6 1.7 2.8c18.9 24.4 30.1 55 30.1 88.1c0 79.5-64.5 144-144 144S16 447.5 16 368c0-33.2 11.2-63.8 30.1-88.1c.9-1.2 1.5-2.2 1.7-2.8c.1-.3 .2-.5 .2-.6V112zM208 368c0 26.5-21.5 48-48 48s-48-21.5-48-48c0-20.9 13.4-38.7 32-45.3V144c0-8.8 7.2-16 16-16s16 7.2 16 16V322.7c18.6 6.6 32 24.4 32 45.3z"/></svg>
@@ -106,14 +127,20 @@
 
 
                                 <div class="row my-2">
-                                    <div class="col-md-6 text-center">
+                                    <div class="col-md-4 text-center">
                                         <div class="temperature border m-1 py-3 border-2 border-secondary-emphasis rounded-3" style="background-color:#{{ $item['temperature_color'] }}">
-                                            {{ $item['temperature'] }} ℃
+                                            {{ $item['temperature'] }} ℃<br>
+                                            <span class="small">(体感: {{ $item['feels_like'] }} ℃)</span>
                                         </div>
                                     </div>
-                                    <div class="col-md-6 text-center">
+                                    <div class="col-md-4 text-center">
                                         <div class="humidity border m-1 py-3 border-2 border-secondary-emphasis rounded-3" style="background-color:#{{ $item['humidity_color'] }} !important">
                                             {{ $item['humidity'] }} %
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4 text-center">
+                                        <div class="border m-1 py-3 border-2 border-secondary-emphasis rounded-3 bg-light">
+                                            {{ $item['type'] == 1 ? '屋外' : '室内' }}
                                         </div>
                                     </div>
                                 </div>
@@ -411,7 +438,10 @@
                     // console.log(data);
                     data.forEach(function(d) {
                         // 値を変更
-                        $('.switchbot #' + d['id']).find('.temperature').text(d['temperature'] + ' ℃');
+                        $('.switchbot #' + d['id']).find('.temperature').contents().filter(function() {
+                            return this.nodeType === 3;
+                        }).first().replaceWith(d['temperature'] + ' ℃');
+                        $('.switchbot #' + d['id']).find('.small').text('(体感: ' + d['feels_like'] + ' ℃)');
                         $('.switchbot #' + d['id']).find('.humidity').text(d['humidity'] + ' %');
                         // 色を変更
                         $('.switchbot #' + d['id']).find('.temperature').css('background-color', d['temperature_color']);

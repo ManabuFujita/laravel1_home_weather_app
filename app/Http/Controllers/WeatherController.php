@@ -315,11 +315,23 @@ class WeatherController extends Controller
                          'wind_int' => (int)$d['wind'],
                          'pressure' => $d['pressure'],
                          'pressure_diff' => $pressure_diff,
-                         'cloud' => $d['cloud']
+                         'cloud' => $d['cloud'],
+                         'feels_like' => self::CalculateFeelsLike($d['temperature'], $d['wind'], $d['cloud'])
                         );        
 
         return $array;
     }
+    private function CalculateFeelsLike($temp, $wind, $cloud)
+    {
+        // 簡易的な体感温度計算（屋外用）
+        // ミスナールの式をベースに風速補正
+        // 雲量(C: 0-100)を日射の影響として考慮: C=0(晴)の時補正+2, C=100(曇)の時補正-1
+        $sunEffect = (1 - ($cloud / 100)) * 3 - 1;
+        $windEffect = $wind > 2 ? -($wind - 2) * 0.5 : 0;
+        
+        return round($temp + $sunEffect + $windEffect, 1);
+    }
+
 
     private function HasCurrentData(DateTime $datetime)
     {

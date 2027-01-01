@@ -9,6 +9,7 @@ return [
     'swbt_secret' => env('SWITCHBOT_SECRET', ''),
     'swbt_device_names' => explode(',', env('SWITCHBOT_DEVICE_NAMES', '温湿度計')),
     'swbt_device_dispnames' => explode(',', env('SWITCHBOT_DEVICE_DISPNAMES', 'リビング')),
+    'swbt_device_types' => explode(',', env('SWITCHBOT_DEVICE_TYPES', '0')),
 
 ];
 
