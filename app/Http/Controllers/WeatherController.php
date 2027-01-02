@@ -106,6 +106,44 @@ class WeatherController extends Controller
         
         return null;
     }
+    // 現在の体感温度（日向・日陰）を計算して返す
+    public function GetCurrentWeatherFeelsLikeDetailed()
+    {
+        $current = null;
+        foreach ($this->data as $d) {
+            if ($d['mode'] == 'current') {
+                $current = $d;
+                break;
+            }
+        }
+        
+        if (!$current) {
+            $current = $this->data[0] ?? null;
+        }
+
+        if ($current) {
+            $datetime = new DateTime($current['datetime']);
+            
+            // 日向の計算（日射補正あり）
+            $feelsLikeSun = self::CalculateFeelsLike($current['temperature'], $current['wind'], $current['cloud'], $datetime, false);
+            
+            // 日陰の計算（日射補正なし）
+            $feelsLikeShade = self::CalculateFeelsLike($current['temperature'], $current['wind'], $current['cloud'], $datetime, true);
+            
+            return [
+                'sun' => $feelsLikeSun,
+                'shade' => $feelsLikeShade,
+                'data' => [
+                    'temp' => $current['temperature'],
+                    'wind' => $current['wind'],
+                    'cloud' => $current['cloud']
+                ]
+            ];
+        }
+        
+        return null;
+    }
+
 
     public function Get3hForecastData()
     {
@@ -355,22 +393,29 @@ class WeatherController extends Controller
 
         return $array;
     }
-    private function CalculateFeelsLike($temp, $wind, $cloud, $datetime = null)
+    private function CalculateFeelsLike($temp, $wind, $cloud, $datetime = null, $isShade = false)
     {
         // 簡易的な体感温度計算（屋外用）
         // ミスナールの式をベースに風速補正
         // 雲量(C: 0-100)を日射の影響として考慮
         
         $sunEffect = 0;
-        if ($datetime) {
+        if (!$isShade && $datetime) {
             $hour = (int)$datetime->format('H');
-            // 6時〜18時は日差しがあるとみなす（季節変動は簡易的に無視）
+            // 6時〜18時は日差しがあるとみなす
             if ($hour >= 6 && $hour < 18) {
-                $sunEffect = (1 - ($cloud / 100)) * 3 - 1;
+                // 季節係数: 夏(6-9月)は強く、冬(12-2月)は弱く
+                $month = (int)$datetime->format('m');
+                $seasonalFactor = 1.0;
+                if (in_array($month, [6, 7, 8, 9])) { $seasonalFactor = 1.2; }
+                elseif (in_array($month, [12, 1, 2])) { $seasonalFactor = 0.8; }
+
+                // 雲量0で最大+3℃ * 季節係数
+                $sunEffect = (1 - ($cloud / 100)) * 3 * $seasonalFactor;
             }
-        } else {
-            // datetimeがない場合は従来通り雲量のみで計算
-            $sunEffect = (1 - ($cloud / 100)) * 3 - 1;
+        } elseif (!$isShade) {
+            // datetimeがない場合は季節係数なしで計算
+            $sunEffect = (1 - ($cloud / 100)) * 3;
         }
 
         $windEffect = $wind > 2 ? -($wind - 2) * 0.5 : 0;
@@ -384,10 +429,14 @@ class WeatherController extends Controller
         if ($datetime) {
             $hour = (int)$datetime->format('H');
             if ($hour >= 6 && $hour < 18) {
-                $sunEffect = (1 - ($cloud / 100)) * 3 - 1;
+                $month = (int)$datetime->format('m');
+                $seasonalFactor = 1.0;
+                if (in_array($month, [6, 7, 8, 9])) { $seasonalFactor = 1.2; }
+                elseif (in_array($month, [12, 1, 2])) { $seasonalFactor = 0.8; }
+                $sunEffect = (1 - ($cloud / 100)) * 3 * $seasonalFactor;
             }
         } else {
-            $sunEffect = (1 - ($cloud / 100)) * 3 - 1;
+            $sunEffect = (1 - ($cloud / 100)) * 3;
         }
 
         $windEffect = $wind > 2 ? -($wind - 2) * 0.5 : 0;

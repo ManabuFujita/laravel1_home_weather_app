@@ -118,19 +118,18 @@ class Test1Controller extends Controller
             
             // 天気に基づく補正体感温度を取得して追加
             $wc = new WeatherController;
-            $weatherInfo = $wc->GetCurrentWeatherForFeelsLike();
+            $weatherInfo = $wc->GetCurrentWeatherFeelsLikeDetailed();
             
             if ($weatherInfo) {
-                $correctionSign = $weatherInfo['correction'] >= 0 ? '+' : '';
-                $correctionStr = $correctionSign . number_format($weatherInfo['correction'], 1);
+                $sunTemp = $weatherInfo['sun'];
+                $shadeTemp = $weatherInfo['shade'];
                 
-                $feelsLikeExt = $weatherInfo['feels_like'];
                 $dataStr = sprintf("気温: %d℃, 風速: %dm/s, 雲量: %d%%", 
                     $weatherInfo['data']['temp'], $weatherInfo['data']['wind'], $weatherInfo['data']['cloud']);
 
                 foreach ($this->swbt_lists as &$item) {
-                    $item['feels_like_ext'] = $feelsLikeExt;
-                    $item['correction_str'] = $correctionStr;
+                    $item['sun_temp'] = $sunTemp;
+                    $item['shade_temp'] = $shadeTemp;
                     $item['weather_data_str'] = $dataStr;
                 }
             }

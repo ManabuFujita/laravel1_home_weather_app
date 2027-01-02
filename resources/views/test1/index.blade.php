@@ -93,14 +93,20 @@
                 <div class="row switchbot">
                     <!-- 現在の体感温度 (OpenWeather) -->
                     <div class="col-md-3">
-                        <div class="card mb-4 shadow-sm" style="height: calc(100% - 1.5rem);">
+                        <div id="weather-card" class="card mb-4 shadow-sm" style="height: calc(100% - 1.5rem);">
                             <div class="card-body">
                                 <h5 class="card-title mb-3" style="font-size: 0.9rem;">屋外の体感温度 (OpenWeather)</h5>
-                                <div class="text-center p-3 mb-2 rounded-3 text-white" style="background-color: #6c757d;">
-                                    <div class="h3 mb-0" id="feels-like-ext">{{ $swbt_lists[0]['feels_like_ext'] ?? 'N/A' }} ℃</div>
-                                    <div class="small" style="opacity: 0.9;">補正: <span id="correction-str">{{ $swbt_lists[0]['correction_str'] ?? '0.0' }}</span></div>
+                                <div class="border p-2 rounded-3 bg-white" style="font-size: 0.8rem; display: flex; justify-content: space-around; align-items: center;">
+                                    <div class="text-center">
+                                        <span class="font-weight-bold" id="sun-temp">{{ $swbt_lists[0]['sun_temp'] ?? 'N/A' }}℃</span>
+                                        <span class="d-block text-muted" style="font-size: 0.7rem;">日向</span>
+                                    </div>
+                                    <div class="text-center">
+                                        <span class="font-weight-bold" id="shade-temp">{{ $swbt_lists[0]['shade_temp'] ?? 'N/A' }}℃</span>
+                                        <span class="d-block text-muted" style="font-size: 0.7rem;">日陰</span>
+                                    </div>
                                 </div>
-                                <div class="text-center text-muted small mt-2" style="font-size: 0.75rem;">
+                                <div class="text-center text-muted mt-2" style="font-size: 0.75rem;">
                                     <span id="weather-data-str">{{ $swbt_lists[0]['weather_data_str'] ?? '---' }}</span>
                                 </div>
                             </div>
@@ -109,7 +115,7 @@
 
                     @foreach ($swbt_lists as $item)
                     <div class="col-md-3">
-                        <div class="card mb-4 shadow-sm">
+                        <div class="card mb-4 shadow-sm" style="height: calc(100% - 1.5rem);">
                             <div id="{{ $item['id'] }}" class="card-body">
                                 <p class="card-text">
                                     {{ $item['name'] }} ({{ $item['type'] == 1 ? '屋外' : '室内' }})
@@ -433,11 +439,11 @@
                             $('.switchbot #' + d['id']).find('.error-msg').hide();
                         }
 
-                        // 予報ベースの補正体感温度の更新
-                        if (typeof d['feels_like_ext'] !== 'undefined') {
-                            var card = $('.switchbot #' + d['id']);
-                            card.find('#feels-like-ext').text(d['feels_like_ext']);
-                            card.find('#correction-str').text(d['correction_str']);
+                        // 日向/日陰の体感温度の更新
+                        if (typeof d['sun_temp'] !== 'undefined') {
+                            var card = $('#weather-card');
+                            card.find('#sun-temp').text(d['sun_temp'] + '℃');
+                            card.find('#shade-temp').text(d['shade_temp'] + '℃');
                             card.find('#weather-data-str').text(d['weather_data_str']);
                         }
                     });
