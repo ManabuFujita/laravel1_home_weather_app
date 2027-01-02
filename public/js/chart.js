@@ -300,9 +300,27 @@ function setData() {
             from = new Date(element['datetime']['date']);
             to = new Date(element['datetime']['date']);
             to.setHours(to.getHours() + 3);
+
+            // 日時の相対比較 (日付文字列から日付オブジェクトを生成)
+            var targetDate = new Date(element['datetime']['date']);
+            var today = new Date();
+            today.setHours(0, 0, 0, 0);
+            
+            var diffDays = Math.round((targetDate - today) / (1000 * 60 * 60 * 24));
+            
+            var label = element['date_j'] + '日';
+            if (diffDays === -1) {
+                label = '昨日';
+            } else if (diffDays === 0) {
+                label = '今日';
+            } else if (diffDays === 1) {
+                label = '明日';
+            } else if (diffDays > 1) {
+                label = diffDays + '日後';
+            }
     
             if (date_prev != element['date_j']) {
-                date.push(element['date_j'] + '日');
+                date.push(label);
                 gridline_color.push('#222222');
                 gridline_width.push(1);
             } else {
@@ -388,7 +406,7 @@ function setAxes() {
     xAxes = [{
         gridLines: {    // 目盛線
             color: gridline_color,
-            // lineWidth: 1
+            lineWidth: gridline_width
         },
         ticks: {
             padding: 3,

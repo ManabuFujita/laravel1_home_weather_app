@@ -73,6 +73,40 @@ class WeatherController extends Controller
         self::GetAllData();
     }
 
+    public function GetCurrentWeatherForFeelsLike()
+    {
+        // 現在の天気データを取得
+        $current = null;
+        foreach ($this->data as $d) {
+            if ($d['mode'] == 'current') {
+                $current = $d;
+                break;
+            }
+        }
+        
+        if (!$current) {
+            $current = $this->data[0] ?? null;
+        }
+
+        if ($current) {
+            $datetime = new DateTime($current['datetime']);
+            $feelsLike = self::CalculateFeelsLike($current['temperature'], $current['wind'], $current['cloud'], $datetime);
+            $correction = self::GetCorrectionValue($current['temperature'], $current['wind'], $current['cloud'], $datetime);
+            
+            return [
+                'feels_like' => $feelsLike,
+                'correction' => $correction,
+                'data' => [
+                    'temp' => $current['temperature'],
+                    'wind' => $current['wind'],
+                    'cloud' => $current['cloud']
+                ]
+            ];
+        }
+        
+        return null;
+    }
+
     public function Get3hForecastData()
     {
 
@@ -321,15 +355,44 @@ class WeatherController extends Controller
 
         return $array;
     }
-    private function CalculateFeelsLike($temp, $wind, $cloud)
+    private function CalculateFeelsLike($temp, $wind, $cloud, $datetime = null)
     {
         // 簡易的な体感温度計算（屋外用）
         // ミスナールの式をベースに風速補正
-        // 雲量(C: 0-100)を日射の影響として考慮: C=0(晴)の時補正+2, C=100(曇)の時補正-1
-        $sunEffect = (1 - ($cloud / 100)) * 3 - 1;
+        // 雲量(C: 0-100)を日射の影響として考慮
+        
+        $sunEffect = 0;
+        if ($datetime) {
+            $hour = (int)$datetime->format('H');
+            // 6時〜18時は日差しがあるとみなす（季節変動は簡易的に無視）
+            if ($hour >= 6 && $hour < 18) {
+                $sunEffect = (1 - ($cloud / 100)) * 3 - 1;
+            }
+        } else {
+            // datetimeがない場合は従来通り雲量のみで計算
+            $sunEffect = (1 - ($cloud / 100)) * 3 - 1;
+        }
+
         $windEffect = $wind > 2 ? -($wind - 2) * 0.5 : 0;
         
         return round($temp + $sunEffect + $windEffect, 1);
+    }
+    
+    private function GetCorrectionValue($temp, $wind, $cloud, $datetime = null)
+    {
+        $sunEffect = 0;
+        if ($datetime) {
+            $hour = (int)$datetime->format('H');
+            if ($hour >= 6 && $hour < 18) {
+                $sunEffect = (1 - ($cloud / 100)) * 3 - 1;
+            }
+        } else {
+            $sunEffect = (1 - ($cloud / 100)) * 3 - 1;
+        }
+
+        $windEffect = $wind > 2 ? -($wind - 2) * 0.5 : 0;
+        
+        return $sunEffect + $windEffect;
     }
 
 

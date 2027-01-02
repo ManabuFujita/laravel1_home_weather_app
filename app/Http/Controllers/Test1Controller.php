@@ -77,16 +77,16 @@ class Test1Controller extends Controller
     {
         $yahoo_weather = new YahooWeatherApi;
 
-        // １時間降水量を取得
-        $rain = $yahoo_weather->GetRainForecast();
+        // 実測値および降水量を取得
+        $all_rain = $yahoo_weather->GetRainNowAndForecast();
 
         $list = [];
-        foreach ($rain as $i => $w)
+        foreach ($all_rain as $i => $w)
         {
-            $list[] = array('datetime' => $w['date'], 'rainfall' => $w['rainfall']);
+            $list[] = array('datetime' => $w['date'], 'rainfall' => $w['rainfall'], 'type' => $w['type']);
         }
 
-        // DB登録
+        // DB登録 (SetDataを修正する必要がある場合もありますが、まずはこのまま進めます)
         $db_rain = new Rain($this->location);
         $db_rain->SetData($list);
 
@@ -94,20 +94,19 @@ class Test1Controller extends Controller
         $now = new DateTime();
 
         $this->weather_rain = [];
-        if ($db_rain->IsRainForecast())
+        
+        // 実測値("observation")と予報("forecast")を含めて作成
+        foreach ($all_rain as $r)
         {
-            $rain_data = $db_rain->GetData();
+            $db_datetime = DateTime::createFromFormat('YmdHi', $r['date']); // 形式を確認して修正
+            
+            $time_label = ($r['type'] == 'observation') ? '現在' : $now->diff($db_datetime, true)->format('%i 分後');
 
-            foreach ($rain_data as $r)
-            {
-                $db_datetime = DateTime::createFromFormat('Y-m-d H:i:s', $r['datetime']);
-
-                $this->weather_rain[] = array('time_mm' => $now->diff($db_datetime, true)->format('%i 分後'), 
-                                        'rainfall' => $r['rainfall'],
-                                        'rainfall_color' => Color::GetRainfallColor($r['rainfall']));
-            }
-        } else {
-            $this->weather_rain = [];
+            $this->weather_rain[] = array(
+                'time_mm' => $time_label, 
+                'rainfall' => $r['rainfall'],
+                'rainfall_color' => Color::GetRainfallColor($r['rainfall'])
+            );
         }
     }
 
@@ -116,6 +115,26 @@ class Test1Controller extends Controller
         try {
             $swbt = new SwitchBotApi;
             $this->swbt_lists = $swbt->ShowSwitchBotMeter();
+            
+            // 天気に基づく補正体感温度を取得して追加
+            $wc = new WeatherController;
+            $weatherInfo = $wc->GetCurrentWeatherForFeelsLike();
+            
+            if ($weatherInfo) {
+                $correctionSign = $weatherInfo['correction'] >= 0 ? '+' : '';
+                $correctionStr = $correctionSign . number_format($weatherInfo['correction'], 1);
+                
+                $feelsLikeExt = $weatherInfo['feels_like'];
+                $dataStr = sprintf("気温: %d℃, 風速: %dm/s, 雲量: %d%%", 
+                    $weatherInfo['data']['temp'], $weatherInfo['data']['wind'], $weatherInfo['data']['cloud']);
+
+                foreach ($this->swbt_lists as &$item) {
+                    $item['feels_like_ext'] = $feelsLikeExt;
+                    $item['correction_str'] = $correctionStr;
+                    $item['weather_data_str'] = $dataStr;
+                }
+            }
+
         } catch (\Exception $e) {
             \Log::error("Test1Controller getSwitchbotData Error: " . $e->getMessage());
             $this->swbt_lists = [];

@@ -91,67 +91,46 @@
 
                 <!-- 室温 -->
                 <div class="row switchbot">
+                    <!-- 現在の体感温度 (OpenWeather) -->
+                    <div class="col-md-3">
+                        <div class="card mb-4 shadow-sm" style="height: calc(100% - 1.5rem);">
+                            <div class="card-body">
+                                <h5 class="card-title mb-3" style="font-size: 0.9rem;">屋外の体感温度 (OpenWeather)</h5>
+                                <div class="text-center p-3 mb-2 rounded-3 text-white" style="background-color: #6c757d;">
+                                    <div class="h3 mb-0" id="feels-like-ext">{{ $swbt_lists[0]['feels_like_ext'] ?? 'N/A' }} ℃</div>
+                                    <div class="small" style="opacity: 0.9;">補正: <span id="correction-str">{{ $swbt_lists[0]['correction_str'] ?? '0.0' }}</span></div>
+                                </div>
+                                <div class="text-center text-muted small mt-2" style="font-size: 0.75rem;">
+                                    <span id="weather-data-str">{{ $swbt_lists[0]['weather_data_str'] ?? '---' }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     @foreach ($swbt_lists as $item)
-                    <div class="col-md-4">
+                    <div class="col-md-3">
                         <div class="card mb-4 shadow-sm">
-                            <!-- <img class="card-img-top" data-src="holder.js/100px225?theme=thumb&bg=55595c&fg=eceeef&text=Thumbnail" alt="Card image cap"> -->
                             <div id="{{ $item['id'] }}" class="card-body">
                                 <p class="card-text">
                                     {{ $item['name'] }} ({{ $item['type'] == 1 ? '屋外' : '室内' }})
                                      <span class="error-msg text-danger small ms-2" style="{{ empty($item['has_error']) ? 'display: none;' : '' }}">更新エラー</span>
                                  </p>
-                                 <div class="row my-2">
-                                    <div class="col-md-6 text-center">
-                                        <div class="temperature border m-1 py-3 border-2 border-secondary-emphasis rounded-3" style="background-color:#{{ $item['temperature_color'] }}">
-                                            {{ $item['temperature'] }} ℃
-                                        </div>
-                                    </div>
-                                    <div class="col-md-6 text-center">
-                                        <div class="humidity border m-1 py-3 border-2 border-secondary-emphasis rounded-3" style="background-color:#{{ $item['humidity_color'] }} !important">
-                                            {{ $item['humidity'] }} %
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="row">
-                                    <div class="col-md-12 text-center">
-                                        <span class="small">(体感: {{ $item['feels_like'] }} ℃)</span>
-                                    </div>
-                                </div>
-
-                                    <!-- 温度計マーク -->
-                                    <svg xmlns="http://www.w3.org/2000/svg" height="1em" viewBox="0 0 320 512"><!--! Font Awesome Free 6.4.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license (Commercial License) Copyright 2023 Fonticons, Inc. -->
-                                    <style>svg{fill:orange}</style><path d="M160 64c-26.5 0-48 21.5-48 48V276.5c0 17.3-7.1 31.9-15.3 42.5C86.2 332.6 80 349.5 80 368c0 44.2 35.8 80 80 80s80-35.8 80-80c0-18.5-6.2-35.4-16.7-48.9c-8.2-10.6-15.3-25.2-15.3-42.5V112c0-26.5-21.5-48-48-48zM48 112C48 50.2 98.1 0 160 0s112 50.1 112 112V276.5c0 .1 .1 .3 .2 .6c.2 .6 .8 1.6 1.7 2.8c18.9 24.4 30.1 55 30.1 88.1c0 79.5-64.5 144-144 144S16 447.5 16 368c0-33.2 11.2-63.8 30.1-88.1c.9-1.2 1.5-2.2 1.7-2.8c.1-.3 .2-.5 .2-.6V112zM208 368c0 26.5-21.5 48-48 48s-48-21.5-48-48c0-20.9 13.4-38.7 32-45.3V144c0-8.8 7.2-16 16-16s16 7.2 16 16V322.7c18.6 6.6 32 24.4 32 45.3z"/></svg>
-                                    {{ $item['name'] }}
-                                </p>
-                                     <span class="error-msg text-danger small ms-2" style="{{ empty($item['has_error']) ? 'display: none;' : '' }}">更新エラー</span>
-
-
+                                <!-- 温度・湿度表示エリア -->
                                 <div class="row my-2">
-                                    <div class="col-md-4 text-center">
+                                    <div class="col-md-6 text-center">
+                                        <!-- 温度表示（体感温度含む） -->
                                         <div class="temperature border m-1 py-3 border-2 border-secondary-emphasis rounded-3" style="background-color:#{{ $item['temperature_color'] }}">
                                             {{ $item['temperature'] }} ℃<br>
                                             <span class="small">(体感: {{ $item['feels_like'] }} ℃)</span>
                                         </div>
                                     </div>
-                                    <div class="col-md-4 text-center">
-                                        <div class="humidity border m-1 py-3 border-2 border-secondary-emphasis rounded-3" style="background-color:#{{ $item['humidity_color'] }} !important">
+                                    <div class="col-md-6 text-center d-flex align-items-stretch">
+                                        <!-- 湿度表示（温度枠と縦幅を揃えるために d-flex 関連クラスを付与） -->
+                                        <div class="humidity border m-1 py-3 border-2 border-secondary-emphasis rounded-3 w-100 d-flex align-items-center justify-content-center" style="background-color:#{{ $item['humidity_color'] }} !important">
                                             {{ $item['humidity'] }} %
                                         </div>
                                     </div>
-                                    <div class="col-md-4 text-center">
-                                        <div class="border m-1 py-3 border-2 border-secondary-emphasis rounded-3 bg-light">
-                                            {{ $item['type'] == 1 ? '屋外' : '室内' }}
-                                        </div>
-                                    </div>
                                 </div>
-
-                                <!-- <div class="d-flex justify-content-between align-items-center">
-                                    <div class="btn-group">
-                                        <button type="button" class="btn btn-sm btn-outline-secondary">View</button>
-                                        <button type="button" class="btn btn-sm btn-outline-secondary">Edit</button>
-                                    </div>
-                                    <small class="text-muted">9 mins</small>
-                                </div> -->
                             </div>
                         </div>
                     </div>
@@ -286,7 +265,7 @@
 
                     @else
                         @foreach ($weather_rain as $i => $weather)
-
+                            @if ($i <= 5)
                             <div class="col-md-2 rounded">
                                 <p class="card-text">
                                     @if ($i == 0)
@@ -307,7 +286,7 @@
                                 </div>
 
                             </div>
-
+                            @endif
                         @endforeach
                     @endif
                 </div>
@@ -452,6 +431,14 @@
                             $('.switchbot #' + d['id']).find('.error-msg').show();
                         } else {
                             $('.switchbot #' + d['id']).find('.error-msg').hide();
+                        }
+
+                        // 予報ベースの補正体感温度の更新
+                        if (typeof d['feels_like_ext'] !== 'undefined') {
+                            var card = $('.switchbot #' + d['id']);
+                            card.find('#feels-like-ext').text(d['feels_like_ext']);
+                            card.find('#correction-str').text(d['correction_str']);
+                            card.find('#weather-data-str').text(d['weather_data_str']);
                         }
                     });
 
