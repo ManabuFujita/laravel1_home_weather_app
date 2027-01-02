@@ -3,6 +3,8 @@ var chartVal = []; // グラフデータ（描画するデータ）
 var date = [];
 var temperature_for = [];
 var temperature_cur = [];
+var feels_like_for = []; // 追加
+var feels_like_cur = []; // 追加
 
 var rain_for = [];
 var rain_cur = [];
@@ -26,6 +28,40 @@ setData();
 drawChart1(); // グラフ描画処理を呼び出す
 drawChart2(); // グラフ描画処理を呼び出す
 
+// 追加：X軸の定義を共通化するために xAxes をここで計算・定義する
+function getXAxes() {
+    var minDate = new Date();
+    minDate.setDate(minDate.getDate() - 1);
+    minDate.setHours(0, 0, 0, 0);
+
+    var maxDate = new Date();
+    maxDate.setDate(maxDate.getDate() + 5); 
+    maxDate.setHours(0, 0, 0, 0);
+
+    return [{
+        type: 'time',
+        time: {
+            min: minDate,
+            max: maxDate,
+            unit: 'day',
+            displayFormats: {
+                day: 'M/D'
+            }
+        },
+        ticks: {
+            padding: 3,
+            maxRotation: 0,
+            autoSkip: true
+        },
+        gridLines: {
+            color: 'lightgray',
+            lineWidth: 1
+        }
+    }];
+}
+
+var xAxes = getXAxes();
+
 
 // functions ------------------------------------------------------------
 
@@ -47,9 +83,27 @@ function drawChart1() {
                     yAxisID: "temp"
                 },
                 {
+                    label: '実際の体感温度',
+                    data: feels_like_cur,
+                    borderColor: "#FF99AA",
+                    borderDash: [5, 5],
+                    fill: false,
+                    backgroundColor: "#FF99AA",
+                    yAxisID: "temp"
+                },
+                {
                     label: '予想気温',
                     data: temperature_for,
                     borderColor: "#FFBBBB",
+                    backgroundColor: "#00000000",
+                    pointRadius: 0,
+                    yAxisID: "temp"
+                },
+                {
+                    label: '予想体感温度',
+                    data: feels_like_for,
+                    borderColor: "#FFDDDD",
+                    borderDash: [5, 5],
                     backgroundColor: "#00000000",
                     pointRadius: 0,
                     yAxisID: "temp"
@@ -115,8 +169,8 @@ function drawChart1() {
                         id: 'temp',
                         position: 'left',
                         ticks: {
-                            suggestedMax: getMax(temperature_for),
-                            suggestedMin: getMin(temperature_for),
+                    suggestedMax: getMax(temperature_for),
+                    suggestedMin: getMin(temperature_for),
                             stepSize: 10,  // 縦メモリのステップ数
                             callback: function(value, index, values){
                                 return  '     ' + value + '\u{00B0}C'  // 各メモリのステップごとの表記（valueは各ステップの値）
@@ -246,9 +300,9 @@ function drawChart2() {
                         ticks: {
                             suggestedMax: getMax(pressure_for),
                             suggestedMin: getMin(pressure_for),
-                            stepSize: 10,  // 縦メモリのステップ数
+                            stepSize: 10,
                             callback: function(value, index, values){
-                                return  value +  'hPa'  // 各メモリのステップごとの表記（valueは各ステップの値）
+                                return  value +  'hPa'
                             }
                         }
                     },
@@ -280,9 +334,27 @@ function setData() {
             from = new Date(element['datetime']['date']);
             to = new Date(element['datetime']['date']);
             to.setHours(to.getHours() + 3);
+
+            // 日時の相対比較 (日付文字列から日付オブジェクトを生成)
+            var targetDate = new Date(element['datetime']['date']);
+            var today = new Date();
+            today.setHours(0, 0, 0, 0);
+            
+            var diffDays = Math.round((targetDate - today) / (1000 * 60 * 60 * 24));
+            
+            var label = element['date_j'] + '日';
+            if (diffDays === -1) {
+                label = '昨日';
+            } else if (diffDays === 0) {
+                label = '今日';
+            } else if (diffDays === 1) {
+                label = '明日';
+            } else if (diffDays > 1) {
+                label = diffDays + '日後';
+            }
     
             if (date_prev != element['date_j']) {
-                date.push(element['date_j'] + '日');
+                date.push(label);
                 gridline_color.push('#222222');
                 gridline_width.push(1);
             } else {
@@ -311,47 +383,47 @@ function setData() {
 
 
         // グラフ値の設定
+        var time = element['datetime']['date']; 
         if (element['mode'] == 'forecast') {
-            temperature_for.push(element['temp']);
-            rain_for.push( - element['rain']);
-            pressure_for.push(element['pressure']);
+            temperature_for.push({x: time, y: element['temp']});
+            feels_like_for.push({x: time, y: element['feels_like']});
+            rain_for.push({x: time, y: - element['rain']});
+            pressure_for.push({x: time, y: element['pressure']});
 
-            // cloud_for.push(element['cloud']);
-            // sun_for.push(100);
-
-            cloud_for.push(100);
-            sun_for.push(100-element['cloud']);
+            cloud_for.push({x: time, y: 100});
+            sun_for.push({x: time, y: 100-element['cloud']});
 
             // 気圧差
             if (Math.abs(pressure_prev - element['pressure']) > 1) {
-                pressure_for_diff_large.push(element['pressure']);
+                pressure_for_diff_large.push({x: time, y: element['pressure']});
             } else {
-                pressure_for_diff_large.push(null);
+                pressure_for_diff_large.push({x: time, y: null});
             }
 
             if (Math.abs(pressure_prev - element['pressure']) >= 1) {
-                pressure_for_diff_small.push(element['pressure']);
+                pressure_for_diff_small.push({x: time, y: element['pressure']});
             } else {
-                pressure_for_diff_small.push(null);
+                pressure_for_diff_small.push({x: time, y: null});
             }
 
         }
         if (element['mode'] == 'current') {
-            temperature_cur.push(element['temp']);
-            rain_cur.push( - element['rain'] * 3); // 現在天気の降水量は1時間単位のため3倍する              
-            pressure_cur.push(element['pressure']);  
+            temperature_cur.push({x: time, y: element['temp']});
+            feels_like_cur.push({x: time, y: element['feels_like']});
+            rain_cur.push({x: time, y: - element['rain'] * 3});
+            pressure_cur.push({x: time, y: element['pressure']});  
 
             // 気圧差
             if (Math.abs(pressure_prev - element['pressure']) > 1) {
-                pressure_cur_diff_large.push(element['pressure']);
+                pressure_cur_diff_large.push({x: time, y: element['pressure']});
             } else {
-                pressure_cur_diff_large.push(null);
+                pressure_cur_diff_large.push({x: time, y: null});
             }
 
             if (Math.abs(pressure_prev - element['pressure']) >= 1) {
-                pressure_cur_diff_small.push(element['pressure']);
+                pressure_cur_diff_small.push({x: time, y: element['pressure']});
             } else {
-                pressure_cur_diff_small.push(null);
+                pressure_cur_diff_small.push({x: time, y: null});
             }
 
         }
@@ -361,29 +433,22 @@ function setData() {
 
     setAxes();
 }
+// 追加: グラフのX軸にtimeスケールを適用するためのヘルパー（Chart.js 2.x用）
+// 本来であればCDN等でmoment.jsを読み込む必要がありますが、ここでは最低限の修正を試みます。
+
 
 function setAxes() {
-    xAxes = [{
-        gridLines: {    // 目盛線
-            color: gridline_color,
-            // lineWidth: 1
-        },
-        ticks: {
-            padding: 3,
-        }
-    }];
-
-    // console.log(gridline_color);
-    // console.log(gridline_width);
-    
+    xAxes = getXAxes();
 }
 
 function getMax(array) {
-    return array.reduce((a, b) => Math.max(a, b), -Infinity);
+    var values = array.map(p => p.y).filter(y => y !== null);
+    return values.length > 0 ? Math.max(...values) : 0;
 }
 
 function getMin(array) {
-    return array.reduce((a, b) => Math.min(a, b), Infinity);
+    var values = array.map(p => p.y).filter(y => y !== null);
+    return values.length > 0 ? Math.min(...values) : 0;
 }
 
 

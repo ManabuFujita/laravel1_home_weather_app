@@ -5,7 +5,8 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <meta http-equiv="X-UA-Compatible" content="ie=edge">
-        <title>テスト</title>
+        <title>{{ config('app.name', 'タイトル') }}</title>
+        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏠☀️</text></svg>">
 
         <!-- jQuery -->
         <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
@@ -51,6 +52,8 @@
 
         <!-- <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.7.2/Chart.bundle.js"></script> -->
         <script src="https://cdn.jsdelivr.net/npm/chart.js@2.8.0"></script>
+        <script src="https://cdn.jsdelivr.net/npm/moment@2.29.4/moment.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-moment@1.0.1/dist/chartjs-adapter-moment.min.js"></script>
 
     </head>
     
@@ -90,37 +93,52 @@
 
                 <!-- 室温 -->
                 <div class="row switchbot">
+                    <!-- 現在の体感温度 (OpenWeather) -->
+                    <div class="col-md-3">
+                        <div id="weather-card" class="card mb-4 shadow-sm" style="height: calc(100% - 1.5rem);">
+                            <div class="card-body">
+                                <h5 class="card-title mb-3" style="font-size: 0.9rem;">屋外の体感温度 (OpenWeather)</h5>
+                                <div class="border p-2 rounded-3 bg-white" style="font-size: 0.8rem; display: flex; justify-content: space-around; align-items: center;">
+                                    <div class="text-center">
+                                        <span class="font-weight-bold" id="sun-temp">{{ $swbt_lists[0]['sun_temp'] ?? 'N/A' }}℃</span>
+                                        <span class="d-block text-muted" style="font-size: 0.7rem;">日向</span>
+                                    </div>
+                                    <div class="text-center">
+                                        <span class="font-weight-bold" id="shade-temp">{{ $swbt_lists[0]['shade_temp'] ?? 'N/A' }}℃</span>
+                                        <span class="d-block text-muted" style="font-size: 0.7rem;">日陰</span>
+                                    </div>
+                                </div>
+                                <div class="text-center text-muted mt-2" style="font-size: 0.75rem;">
+                                    <span id="weather-data-str">{{ $swbt_lists[0]['weather_data_str'] ?? '---' }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     @foreach ($swbt_lists as $item)
-                    <div class="col-md-4">
-                        <div class="card mb-4 shadow-sm">
-                            <!-- <img class="card-img-top" data-src="holder.js/100px225?theme=thumb&bg=55595c&fg=eceeef&text=Thumbnail" alt="Card image cap"> -->
+                    <div class="col-md-3">
+                        <div class="card mb-4 shadow-sm" style="height: calc(100% - 1.5rem);">
                             <div id="{{ $item['id'] }}" class="card-body">
                                 <p class="card-text">
-                                    <!-- 温度計マーク -->
-                                    <svg xmlns="http://www.w3.org/2000/svg" height="1em" viewBox="0 0 320 512"><!--! Font Awesome Free 6.4.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license (Commercial License) Copyright 2023 Fonticons, Inc. -->
-                                    <style>svg{fill:orange}</style><path d="M160 64c-26.5 0-48 21.5-48 48V276.5c0 17.3-7.1 31.9-15.3 42.5C86.2 332.6 80 349.5 80 368c0 44.2 35.8 80 80 80s80-35.8 80-80c0-18.5-6.2-35.4-16.7-48.9c-8.2-10.6-15.3-25.2-15.3-42.5V112c0-26.5-21.5-48-48-48zM48 112C48 50.2 98.1 0 160 0s112 50.1 112 112V276.5c0 .1 .1 .3 .2 .6c.2 .6 .8 1.6 1.7 2.8c18.9 24.4 30.1 55 30.1 88.1c0 79.5-64.5 144-144 144S16 447.5 16 368c0-33.2 11.2-63.8 30.1-88.1c.9-1.2 1.5-2.2 1.7-2.8c.1-.3 .2-.5 .2-.6V112zM208 368c0 26.5-21.5 48-48 48s-48-21.5-48-48c0-20.9 13.4-38.7 32-45.3V144c0-8.8 7.2-16 16-16s16 7.2 16 16V322.7c18.6 6.6 32 24.4 32 45.3z"/></svg>
-                                    {{ $item['name'] }}
-                                </p>
+                                    {{ $item['name'] }} ({{ $item['type'] == 1 ? '屋外' : '室内' }})
+                                     <span class="error-msg text-danger small ms-2" style="{{ empty($item['has_error']) ? 'display: none;' : '' }}">更新エラー</span>
+                                 </p>
+                                <!-- 温度・湿度表示エリア -->
                                 <div class="row my-2">
                                     <div class="col-md-6 text-center">
+                                        <!-- 温度表示（体感温度含む） -->
                                         <div class="temperature border m-1 py-3 border-2 border-secondary-emphasis rounded-3" style="background-color:#{{ $item['temperature_color'] }}">
-                                            {{ $item['temperature'] }} ℃
+                                            {{ $item['temperature'] }} ℃<br>
+                                            <span class="small">(体感: {{ $item['feels_like'] }} ℃)</span>
                                         </div>
                                     </div>
-                                    <div class="col-md-6 text-center">
-                                        <div class="humidity border m-1 py-3 border-2 border-secondary-emphasis rounded-3" style="background-color:#{{ $item['humidity_color'] }} !important">
+                                    <div class="col-md-6 text-center d-flex align-items-stretch">
+                                        <!-- 湿度表示（温度枠と縦幅を揃えるために d-flex 関連クラスを付与） -->
+                                        <div class="humidity border m-1 py-3 border-2 border-secondary-emphasis rounded-3 w-100 d-flex align-items-center justify-content-center" style="background-color:#{{ $item['humidity_color'] }} !important">
                                             {{ $item['humidity'] }} %
                                         </div>
                                     </div>
                                 </div>
-
-                                <!-- <div class="d-flex justify-content-between align-items-center">
-                                    <div class="btn-group">
-                                        <button type="button" class="btn btn-sm btn-outline-secondary">View</button>
-                                        <button type="button" class="btn btn-sm btn-outline-secondary">Edit</button>
-                                    </div>
-                                    <small class="text-muted">9 mins</small>
-                                </div> -->
                             </div>
                         </div>
                     </div>
@@ -255,7 +273,7 @@
 
                     @else
                         @foreach ($weather_rain as $i => $weather)
-
+                            @if ($i <= 5)
                             <div class="col-md-2 rounded">
                                 <p class="card-text">
                                     @if ($i == 0)
@@ -276,7 +294,7 @@
                                 </div>
 
                             </div>
-
+                            @endif
                         @endforeach
                     @endif
                 </div>
@@ -407,24 +425,40 @@
                     // console.log(data);
                     data.forEach(function(d) {
                         // 値を変更
-                        $('.switchbot #' + d['id']).find('.temperature').text(d['temperature'] + ' ℃');
+                        $('.switchbot #' + d['id']).find('.temperature').contents().filter(function() {
+                            return this.nodeType === 3;
+                        }).first().replaceWith(d['temperature'] + ' ℃');
+                        $('.switchbot #' + d['id']).find('.small').text('(体感: ' + d['feels_like'] + ' ℃)');
                         $('.switchbot #' + d['id']).find('.humidity').text(d['humidity'] + ' %');
                         // 色を変更
                         $('.switchbot #' + d['id']).find('.temperature').css('background-color', d['temperature_color']);
                         $('.switchbot #' + d['id']).find('.humidity').css('background-color', d['humidity_color']);
 
-                        // $('.switchbot #' + d['id']).find('.humidity').css('background-color', 'blue');
+                        // エラー表示の切り替え
+                        if (d['has_error']) {
+                            $('.switchbot #' + d['id']).find('.error-msg').show();
+                        } else {
+                            $('.switchbot #' + d['id']).find('.error-msg').hide();
+                        }
+
+                        // 日向/日陰の体感温度の更新
+                        if (typeof d['sun_temp'] !== 'undefined') {
+                            var card = $('#weather-card');
+                            card.find('#sun-temp').text(d['sun_temp'] + '℃');
+                            card.find('#shade-temp').text(d['shade_temp'] + '℃');
+                            card.find('#weather-data-str').text(d['weather_data_str']);
+                        }
                     });
 
 
                     // $('#table').append(data['view'])
-                }).fail(function () {
+                }).fail(function (jqXHR, textStatus, errorThrown) {
                     console.log('ajaxの通信に失敗しました');
                     console.log('jqXHR: ' + jqXHR.status); // HTTPステータス
                     console.log('textStatus: ' + textStatus); // タイムアウト、パースエラー
-                    console.log('errorThrown: ' + errorThrown.message); // 例外情報
-                    console.log('URL: ' + url);
-                    alert("エラーが発生しました");
+                    console.log('errorThrown: ' + errorThrown); // 例外情報
+                    // 通信自体が失敗した場合、すべての温度計カードに「更新エラー」を表示し、温度は保持
+                    $('.switchbot .error-msg').show();
                 });
             }
         </script>
